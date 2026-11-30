@@ -1,0 +1,47 @@
+def alpha_beta(node, alpha, beta, maximizing):
+    if isinstance(node, int):
+        print("Visited node:", node)
+        return node
+
+    if maximizing:
+        value = float("-inf")
+
+        for child in node:
+            value = max(value, alpha_beta(child, alpha, beta, False))
+            alpha = max(alpha, value)
+
+            if alpha >= beta:
+                break
+
+        return value
+
+    else:
+        value = float("inf")
+
+        for child in node:
+            value = min(value, alpha_beta(child, alpha, beta, True))
+            beta = min(beta, value)
+
+            if alpha >= beta:
+                break
+
+        return value
+
+tree = [
+    [[10, 9], [14, 18]],
+    [[5, 4], [50, 3]]
+]
+
+result = alpha_beta(tree, float("-inf"), float("inf"), True)
+
+print("Optimal value:", result)
+
+
+
+Output:
+Visited node: 10
+Visited node: 9
+Visited node: 14
+Visited node: 5
+Visited node: 4
+Optimal value: 10

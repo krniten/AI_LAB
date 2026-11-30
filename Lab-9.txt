@@ -1,0 +1,107 @@
+def is_variable(x):
+    return x in ("x", "y", "z")
+
+def unify(a, b):
+    if a[0] != b[0] or len(a) != len(b):
+        return None
+
+    s = {}
+
+    for x, y in zip(a[1:], b[1:]):
+        x = s.get(x, x)
+        y = s.get(y, y)
+
+        if x == y:
+            continue
+        elif is_variable(x):
+            s[x] = y
+        elif is_variable(y):
+            s[y] = x
+        else:
+            return None
+
+    return s
+
+def substitute(literal, s):
+    return tuple(s.get(x, x) for x in literal)
+
+def resolve(c1, c2):
+    for a in c1:
+        for b in c2:
+            if a[0] == b[0]:
+                continue
+
+            if a[1] != b[1]:
+                continue
+
+            s = unify(a[1:], b[1:])
+
+            if s is not None:
+                remaining = (c1 - {a}) | (c2 - {b})
+                return {substitute(l, s) for l in remaining}
+
+    return None
+
+def display(clause):
+    if not clause:
+        return "{}"
+
+    return " OR ".join(
+        ("" if l[0] else "NOT ") +
+        l[1] + "(" + ", ".join(l[2:]) + ")"
+        for l in sorted(clause)
+    )
+
+kb = [
+    {(False, "Food", "x"),
+     (True, "Likes", "John", "x")},
+
+    {(False, "Eats", "y", "x"),
+     (True, "Killed", "y"),
+     (True, "Food", "x")},
+
+    {(False, "Alive", "x"),
+     (False, "Killed", "x")},
+
+    {(True, "Eats", "Anil", "Peanuts")},
+
+    {(True, "Alive", "Anil")}
+]
+
+query = {(False, "Likes", "John", "Peanuts")}
+
+def resolution(kb, query):
+    current = query
+
+    for i in [0, 1, 3, 2, 4]:
+        current = resolve(current, kb[i])
+
+        if current is None:
+            return False
+
+        print("Resolvent:", display(current))
+
+        if not current:
+            return True
+
+    return False
+
+print("Query: Likes(John, Peanuts)")
+print("Negated Query:", display(query))
+
+if resolution(kb, query):
+    print("Query is proved.")
+else:
+    print("Query cannot be proved.")
+
+
+
+Output:
+Query: Likes(John, Peanuts)
+Negated Query: NOT Likes(John, Peanuts)
+Resolvent: NOT Food(Peanuts)
+Resolvent: NOT Eats(y, Peanuts) OR Killed(y)
+Resolvent: Killed(Anil)
+Resolvent: NOT Alive(Anil)
+Resolvent: {}
+Query is proved.

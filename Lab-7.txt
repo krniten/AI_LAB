@@ -1,0 +1,81 @@
+def is_variable(x):
+    return isinstance(x, str) and x.islower()
+
+def substitute(x, s):
+    if is_variable(x) and x in s:
+        return substitute(s[x], s)
+
+    if isinstance(x, tuple):
+        return tuple(substitute(t, s) for t in x)
+
+    return x
+
+def occurs(var, x, s):
+    x = substitute(x, s)
+
+    if var == x:
+        return True
+
+    if isinstance(x, tuple):
+        return any(occurs(var, t, s) for t in x)
+
+    return False
+
+def unify(x, y, s=None):
+    if s is None:
+        s = {}
+
+    x = substitute(x, s)
+    y = substitute(y, s)
+
+    if x == y:
+        return s
+
+    if is_variable(x):
+        if occurs(x, y, s):
+            return None
+        s[x] = y
+        return s
+
+    if is_variable(y):
+        return unify(y, x, s)
+
+    if isinstance(x, tuple) and isinstance(y, tuple):
+        if len(x) != len(y) or x[0] != y[0]:
+            return None
+
+        for a, b in zip(x[1:], y[1:]):
+            s = unify(a, b, s)
+
+            if s is None:
+                return None
+
+        return s
+
+    return None
+
+expr1 = ("P", "x", "A")
+expr2 = ("P", "B", "y")
+
+print("Expression 1:", expr1)
+print("Expression 2:", expr2)
+
+result = unify(expr1, expr2)
+
+if result is not None:
+    result = {v: substitute(t, result)
+              for v, t in result.items()}
+
+    print("Unification Successful")
+    print("Most General Unifier:", result)
+    print("Unified Expression:", substitute(expr1, result))
+else:
+    print("Unification Failed")
+
+
+Output:
+Expression 1: ('P', 'x', 'A')
+Expression 2: ('P', 'B', 'y')
+Unification Successful
+Most General Unifier: {'x': 'B', 'y': 'A'}
+Unified Expression: ('P', 'B', 'A')

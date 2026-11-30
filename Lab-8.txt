@@ -1,0 +1,63 @@
+facts = {
+    ("American", "Robert"),
+    ("Missile", "T1"),
+    ("Owns", "A", "T1"),
+    ("Enemy", "A", "America")
+}
+
+def forward_chaining(facts, query):
+    facts = facts.copy()
+
+    while True:
+        new_facts = set()
+
+        for fact in facts:
+            if fact[0] == "Missile":
+                x = fact[1]
+                new_facts.add(("Weapon", x))
+
+                if ("Owns", "A", x) in facts:
+                    new_facts.add(("Sells", "Robert", x, "A"))
+
+            if fact[0] == "Enemy" and fact[2] == "America":
+                new_facts.add(("Hostile", fact[1]))
+
+            if fact[0] == "Sells":
+                x, y, z = fact[1:]
+
+                if (("American", x) in facts and
+                    ("Weapon", y) in facts and
+                    ("Hostile", z) in facts):
+                    new_facts.add(("Criminal", x))
+
+        new_facts = new_facts - facts
+
+        for fact in sorted(new_facts):
+            print("Derived fact:", fact)
+
+        facts.update(new_facts)
+
+        if query in facts:
+            return True
+
+        if not new_facts:
+            return False
+
+query = ("Criminal", "Robert")
+
+print("Query:", query)
+
+if forward_chaining(facts, query):
+    print("Query is proved.")
+else:
+    print("Query cannot be proved.")
+
+
+
+Output:
+Query: ('Criminal', 'Robert')
+Derived fact: ('Hostile', 'A')
+Derived fact: ('Sells', 'Robert', 'T1', 'A')
+Derived fact: ('Weapon', 'T1')
+Derived fact: ('Criminal', 'Robert')
+Query is proved.
